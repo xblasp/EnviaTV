@@ -1,0 +1,51 @@
+# EnviaTV
+
+App gratuita para Mac que envía videos a un televisor por la red de casa, usando el estándar UPnP/DLNA. No hay que instalar nada en la TV.
+
+> **Versión 0.1, en pruebas.** Funciona contra una TV simulada. Falta confirmarla con un televisor real (Samsung UN55F7500).
+
+## Requisitos
+
+- Mac con macOS 13 Ventura o posterior, Intel o Apple Silicon.
+- TV compatible con DLNA, encendida y en la misma red que la Mac.
+
+## Instalar
+
+1. Descarga `EnviaTV.zip` desde **Releases** y ábrelo.
+2. Mueve `EnviaTV` a **Aplicaciones**.
+3. La primera vez, haz **clic derecho sobre la app > Abrir > Abrir**. macOS avisa porque la app no está firmada con una cuenta de desarrollador de Apple. Si no te deja, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**.
+4. Si macOS pregunta por conexiones entrantes o por la red local, pulsa **Permitir**. Sin eso la TV no puede leer el video.
+
+## Usar
+
+1. Pulsa **Buscar** y elige tu TV.
+2. Elige un video o arrástralo a la ventana. Si hay un `.srt` con el mismo nombre en la misma carpeta, se carga solo.
+3. Pulsa **Enviar a la TV**. La TV puede pedir permiso la primera vez: acéptalo con el control remoto.
+
+No cierres la app ni la Mac mientras ves el video.
+
+## Si algo falla
+
+- **No aparece la TV:** comprueba que ambas estén en la misma red, sin VPN ni red de invitados. También puedes escribir la IP de la TV, que está en su menú de red.
+- **La TV no reproduce el video:** puede que no admita ese formato. Prueba con un MP4 en H.264.
+- **Para pedir ayuda:** pulsa **Copiar diagnóstico** y pega el texto en un mensaje. Incluye datos de tu red local, como la IP y el nombre de la TV, así que envíalo en privado.
+
+## Límites de esta versión
+
+- Envía archivos de video, no la pantalla de la Mac.
+- No convierte formatos: la TV debe admitir el archivo. Los televisores de 2013 no suelen leer HEVC/H.265.
+- No sirve para Netflix ni otros servicios con protección anticopia.
+
+## Compilar
+
+Con Xcode instalado:
+
+```bash
+./build.sh
+```
+
+Para probar contra la TV simulada:
+
+```bash
+mkdir -p build/prueba && python3 tests/tv_simulada.py build/EnviaTV.app/Contents/MacOS/EnviaTV build/prueba
+```
