@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView style="@style/Heading" android:text="1. Televisor" />
+        <LinearLayout style="@style/Row">
+            <Spinner android:id="@+id/tvs" style="@style/Fill" android:contentDescription="Televisor" />
+            <Button android:id="@+id/search" style="@style/Action" android:text="Buscar" />
+        </LinearLayout>
+        <EditText
+            android:id="@+id/ip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:digits="0123456789."
+            android:hint="IP de la TV (opcional, si no aparece)"
+            android:importantForAutofill="no"
+            android:inputType="phone"
+            android:textSize="15sp" />
+
+        <TextView style="@style/Heading" android:layout_marginTop="24dp" android:text="2. Video" />
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/video_name" style="@style/Fill" android:maxLines="2" android:ellipsize="middle" android:textSize="16sp" />
+            <Button android:id="@+id/pick_video" style="@style/Action" android:text="Elegir" />
+        </LinearLayout>
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/subtitle_name" style="@style/Fill" android:maxLines="2" android:ellipsize="middle" android:textSize="15sp" />
+            <Button android:id="@+id/pick_subtitle" style="@style/Action" android:text="Subtítulos" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/error"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/send"
+            style="@android:style/Widget.DeviceDefault.Button.Colored"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="56dp"
+            android:text="Enviar a la TV"
+            android:textSize="17sp" />
+
+        <LinearLayout
+            android:id="@+id/controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <SeekBar
+                android:id="@+id/position"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:contentDescription="Posición del video" />
+            <LinearLayout style="@style/Row" android:minHeight="0dp">
+                <TextView android:id="@+id/time" style="@style/Fill" />
+                <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+            <LinearLayout style="@style/Row" android:gravity="center">
+                <Button android:id="@+id/back" style="@style/Control" android:text="−10 s" android:contentDescription="Retroceder 10 segundos" />
+                <ImageButton android:id="@+id/pause" style="@style/Control" android:tint="@color/normal" android:src="@android:drawable/ic_media_pause" android:contentDescription="Pausar" />
+                <Button android:id="@+id/forward" style="@style/Control" android:text="+10 s" android:contentDescription="Avanzar 10 segundos" />
+                <Button android:id="@+id/stop" style="@style/Control" android:text="Detener" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/volume_row" style="@style/Row">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Volumen" />
+                <SeekBar android:id="@+id/volume" style="@style/Fill" android:layout_height="48dp" android:max="100" android:contentDescription="Volumen de la TV" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textSize="15sp" />
+        <Button
+            android:id="@+id/report"
+            style="@android:style/Widget.DeviceDefault.Button.Borderless.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:minHeight="48dp"
+            android:text="Enviar diagnóstico" />
+    </LinearLayout>
+</ScrollView>
