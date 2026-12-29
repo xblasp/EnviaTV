@@ -2,7 +2,7 @@
 
 App gratuita para Mac y Android que envía videos a un televisor por la red de casa, usando el estándar UPnP/DLNA. No hay que instalar nada en la TV.
 
-> **Estado:** la app de Mac funciona con un televisor real (Samsung UN55F7500). La de Android es nueva: se probó en una tablet Huawei con una TV simulada y falta confirmarla con un televisor real. Son versiones independientes: 0.1.0 para Mac y 0.2.0 para Android.
+> **Estado:** la app de Mac funciona con un televisor real (Samsung UN55F7500). La de Android es nueva: se probó en una tablet Huawei con una TV simulada y falta confirmarla con un televisor real. Son versiones independientes: 0.1.0 para Mac y 0.3.0 para Android.
 
 ## Requisitos
 
@@ -11,13 +11,15 @@ App gratuita para Mac y Android que envía videos a un televisor por la red de c
 
 ## Android
 
-1. En el móvil, descarga [EnviaTV.apk (versión 0.2.0)](https://github.com/xblasp/EnviaTV/releases/download/v0.2.0/EnviaTV.apk) y ábrelo.
+1. En el móvil, descarga [EnviaTV.apk (versión 0.3.0)](https://github.com/xblasp/EnviaTV/releases/download/v0.3.0/EnviaTV.apk) y ábrelo.
 2. Android pedirá permitir la instalación desde el navegador, y puede avisar de que no conoce la app, porque no viene de Google Play.
 3. Conecta el móvil al WiFi de la TV, abre EnviaTV, elige la TV y el video, y pulsa **Enviar a la TV**.
 
 También puedes abrir un video en la galería y usar **Compartir > EnviaTV**. Los subtítulos `.srt` se eligen a mano. El envío sigue con la pantalla apagada y se detiene desde la notificación.
 
-Muchos móviles graban en HEVC (H.265), que los televisores antiguos no leen. La app avisa si detecta ese formato. Para tus grabaciones, elige H.264 en los ajustes de la cámara (a veces se llama "más compatible").
+Muchos móviles graban en HEVC (H.265) o en 4K, que los televisores antiguos no leen. La app lo detecta y convierte el video a H.264 en Full HD antes de enviarlo, sin tocar el original. Suele tardar más o menos lo que dura el video. Si tu TV es moderna, desmarca **Convertirlo antes de enviar**.
+
+La conversión necesita espacio libre (unos 75 MB por minuto) y solo admite videos con audio AAC, que es el que usan casi todos los móviles al grabar.
 
 ## Instalar en Mac
 
@@ -43,7 +45,7 @@ No cierres la app ni la Mac mientras ves el video.
 ## Límites de esta versión
 
 - Envía archivos de video, no la pantalla de la Mac.
-- No convierte formatos: la TV debe admitir el archivo. Los televisores de 2013 no suelen leer HEVC/H.265.
+- La app de Mac no convierte formatos: la TV debe admitir el archivo. Los televisores de 2013 no suelen leer HEVC/H.265.
 - No sirve para Netflix ni otros servicios con protección anticopia.
 
 ## Compilar

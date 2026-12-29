@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,7 +47,7 @@ final class Session {
     Uri video, subtitle;
     String videoName, subtitleName, warning;
     String status = "Busca tu TV para empezar.";
-    boolean error, searching, busy, active, paused;
+    boolean error, searching, busy, active, paused, convert;
     int position, duration, volume = -1;
     Runnable listener;
 
@@ -58,10 +59,14 @@ final class Session {
     private final ArrayDeque<String> lines = new ArrayDeque<>();
     private Dlna.Tv current;
     private volatile int generation;
+    private final File converted;
+    private Uri convertedFrom; // Solo se usa en la cola de envíos.
 
     private Session(Context context) {
         this.context = context;
         Dlna.log = this::log;
+        converted = new File(context.getCacheDir(), "convertido.mp4");
+        converted.delete();
     }
 
     // ---------- Registro ----------
@@ -75,8 +80,16 @@ final class Session {
 
     String report() {
         synchronized (lines) {
-            return "EnviaTV Android 0.2.0 · Android " + android.os.Build.VERSION.RELEASE + " · "
+            return "EnviaTV Android " + version() + " · Android " + android.os.Build.VERSION.RELEASE + " · "
                     + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n" + String.join("\n", lines);
+        }
+    }
+
+    private String version() {
+        try {
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
         }
     }
 
@@ -161,12 +174,17 @@ final class Session {
         subtitle = null;
         subtitleName = null;
         warning = null;
+        convert = false;
         changed();
+        orders.execute(() -> { // Libera el espacio de la conversión anterior.
+            if (!uri.equals(convertedFrom)) { converted.delete(); convertedFrom = null; }
+        });
         background.execute(() -> {
-            String found = unsupportedCodec(uri);
+            String found = problem(uri);
             main.post(() -> {
                 if (!uri.equals(video)) return;
                 warning = found;
+                convert = found != null;
                 changed();
             });
         });
@@ -192,8 +210,8 @@ final class Session {
         return fallback;
     }
 
-    /** Muchos móviles graban en HEVC, que los televisores antiguos no leen. */
-    private String unsupportedCodec(Uri uri) {
+    /** Muchos móviles graban en HEVC o en 4K, que los televisores antiguos no leen. */
+    private String problem(Uri uri) {
         MediaExtractor extractor = new MediaExtractor();
         try {
             extractor.setDataSource(context, uri, null);
@@ -203,6 +221,13 @@ final class Session {
                 String name = "video/hevc".equals(type) ? "HEVC (H.265)" : "video/av01".equals(type) ? "AV1"
                         : "video/x-vnd.on2.vp9".equals(type) ? "VP9" : "video/dolby-vision".equals(type) ? "Dolby Vision" : null;
                 if (name != null) return "Este video usa " + name + ". Un televisor antiguo puede no reproducirlo.";
+                if (type != null && type.startsWith("video/")) {
+                    int width = Converter.number(extractor.getTrackFormat(i), MediaFormat.KEY_WIDTH);
+                    int height = Converter.number(extractor.getTrackFormat(i), MediaFormat.KEY_HEIGHT);
+                    if (Math.max(width, height) > 1920 || Math.min(width, height) > 1088) {
+                        return "Este video es de " + width + "×" + height + ". Un televisor Full HD puede no reproducirlo.";
+                    }
+                }
             }
         } catch (IOException | RuntimeException e) {
             log("No se pudo analizar el video: " + e);
@@ -224,24 +249,32 @@ final class Session {
             return;
         }
         String name = videoName;
+        boolean change = convert;
         int mine = ++generation;
         busy = true;
         active = false;
-        say("Enviando a " + tv.name + "… Si la TV pide permiso, acéptalo con el control remoto.", false);
+        String sending = "Enviando a " + tv.name + "… Si la TV pide permiso, acéptalo con el control remoto.";
+        say(change ? "Preparando la conversión…" : sending, false);
         orders.execute(() -> {
             try {
-                useLocalNetwork();
-                Dlna.log.accept("Servidor preparado para " + tv.model);
-                server.start();
                 ContentResolver resolver = context.getContentResolver();
-                String extension = MediaServer.extension(name, resolver.getType(file));
+                if (change) {
+                    convert(resolver, file, mine);
+                    main.post(() -> { if (mine == generation) say(sending, false); });
+                }
+                useLocalNetwork();
+                server.start();
+                String extension = change ? "mp4" : MediaServer.extension(name, resolver.getType(file));
                 byte[] text = null;
                 if (captions != null) {
                     try (InputStream in = resolver.openInputStream(captions)) { text = Dlna.readAll(in, 5_000_000); }
                 }
                 String mime = MediaServer.mime(extension, Dlna.acceptedTypes(tv));
                 String ip = Dlna.localIp(tv.host);
-                FileSource source = new FileSource(resolver.openFileDescriptor(file, "r"));
+                if (mine != generation) throw new Converter.Cancelled();
+                FileSource source = new FileSource(change
+                        ? ParcelFileDescriptor.open(converted, ParcelFileDescriptor.MODE_READ_ONLY)
+                        : resolver.openFileDescriptor(file, "r"));
                 log("Enviando ." + extension + " como " + mime + ", " + source.size() / 1_048_576 + " MB, subtítulos: " + (text == null ? "no" : "sí"));
                 String[] links = server.publish(source, extension, mime, text, ip);
                 int dot = name.lastIndexOf('.');
@@ -250,7 +283,13 @@ final class Session {
                 int level = Dlna.volume(tv);
                 main.post(() -> {
                     busy = false;
-                    if (mine != generation) return;
+                    if (mine != generation) { // Se canceló mientras la TV cargaba el video.
+                        orders.execute(() -> {
+                            try { Dlna.stop(tv); } catch (IOException e) { log("Al cancelar: " + reason(e)); }
+                        });
+                        changed();
+                        return;
+                    }
                     current = tv;
                     active = true;
                     paused = false;
@@ -263,9 +302,37 @@ final class Session {
                 main.post(() -> {
                     busy = false;
                     if (mine == generation) end(reason(e), true);
+                    else changed();
                 });
             }
         });
+    }
+
+    /** Deja el video convertido en la memoria temporal. Si ya lo estaba, no repite el trabajo. */
+    private void convert(ContentResolver resolver, Uri uri, int mine) throws Exception {
+        if (uri.equals(convertedFrom) && converted.exists()) return;
+        convertedFrom = null;
+        long start = System.nanoTime();
+        int[] shown = {-1};
+        try (ParcelFileDescriptor video = resolver.openFileDescriptor(uri, "r");
+             ParcelFileDescriptor audio = resolver.openFileDescriptor(uri, "r")) {
+            if (video == null || audio == null) throw new IOException("No se pudo abrir el video.");
+            if (video.getStatSize() <= 0) throw new IOException("Este video está en la nube. Descárgalo al móvil y vuelve a elegirlo.");
+            Converter.convert(video.getFileDescriptor(), audio.getFileDescriptor(), converted, percent -> {
+                if (percent != shown[0]) {
+                    shown[0] = percent;
+                    main.post(() -> {
+                        if (mine != generation) return;
+                        status = "Convirtiendo el video para la TV: " + percent + " %";
+                        error = false;
+                        changed();
+                    });
+                }
+                return mine == generation;
+            });
+        }
+        convertedFrom = uri;
+        log("Convertido en " + (System.nanoTime() - start) / 1_000_000_000 + " s, " + converted.length() / 1_048_576 + " MB");
     }
 
     private void watch(Dlna.Tv tv, int mine) {
@@ -321,8 +388,12 @@ final class Session {
 
     void stop() {
         Dlna.Tv tv = current;
+        if (busy) {
+            end("Cancelado.", false);
+            return;
+        }
         if (tv == null) {
-            if (!busy) stopService();
+            stopService();
             return;
         }
         end("Detenido.", false);

@@ -17,7 +17,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 "$TOOLS/aapt2" compile --dir res -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --java "$OUT/gen" \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 2 --version-name 0.2.0 \
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 3 --version-name 0.3.0 \
   -o "$OUT/base.apk" "$OUT/res.zip"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 \
   -bootclasspath "$JAR:$TOOLS/core-lambda-stubs.jar" -d "$OUT/classes" \

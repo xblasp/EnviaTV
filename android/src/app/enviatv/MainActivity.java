@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
@@ -34,7 +35,8 @@ public final class MainActivity extends Activity {
         click(R.id.search, () -> session.search(ip.getText().toString()));
         click(R.id.pick_video, () -> pick(PICK_VIDEO));
         click(R.id.pick_subtitle, () -> { if (session.subtitle != null) session.chooseSubtitle(null); else pick(PICK_SUBTITLE); });
-        click(R.id.send, this::send);
+        click(R.id.send, () -> { if (session.busy) session.stop(); else send(); });
+        click(R.id.convert, () -> session.convert = ((CheckBox) findViewById(R.id.convert)).isChecked());
         click(R.id.back, () -> session.seek(session.position - 10));
         click(R.id.forward, () -> session.seek(session.position + 10));
         click(R.id.pause, () -> session.togglePause());
@@ -131,9 +133,14 @@ public final class MainActivity extends Activity {
         ((Button) findViewById(R.id.pick_subtitle)).setText(session.subtitle == null ? "Subtítulos" : "Quitar");
         text(R.id.warning, session.warning == null ? "" : session.warning);
         show(R.id.warning, session.warning != null);
+        CheckBox convert = findViewById(R.id.convert);
+        show(R.id.convert, session.warning != null);
+        convert.setChecked(session.convert);
+        convert.setEnabled(!session.busy);
+        findViewById(R.id.pick_video).setEnabled(!session.busy);
         Button send = findViewById(R.id.send);
-        send.setEnabled(session.selected != null && session.video != null && !session.busy);
-        send.setText(session.busy ? "Enviando…" : "Enviar a la TV");
+        send.setEnabled(session.selected != null && session.video != null || session.busy);
+        send.setText(session.busy ? "Cancelar" : "Enviar a la TV");
 
         show(R.id.controls, session.active);
         SeekBar position = findViewById(R.id.position);

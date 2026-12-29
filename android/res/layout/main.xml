@@ -40,6 +40,14 @@
             android:layout_height="wrap_content"
             android:textColor="@color/error"
             android:visibility="gone" />
+        <CheckBox
+            android:id="@+id/convert"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Convertirlo antes de enviar (recomendado)"
+            android:textSize="15sp"
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/send"
